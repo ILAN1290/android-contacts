@@ -25,11 +25,22 @@ import ru.yandex.practicum.contacts.R
 import ru.yandex.practicum.contacts.ui.navigation.PlaylistHost
 
 class MainActivity : ComponentActivity() {
+    private val searchViewModel: SearchViewModel by viewModels { SearchViewModel.getViewModelFactory() }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            PlaylistHost()
+            PlaylistmakerTheme {
+                Scaffold(modifier = Modifier.Companion.fillMaxSize()) { innerPadding ->
+                    PlaylistHost(
+                        modifier = Modifier.Companion.padding(innerPadding),
+                        navController = rememberNavController(),
+                        gson = remember { Gson() },
+                        startDestination = "main",
+                        searchViewModel = searchViewModel
+                    )
+                }
+            }
         }
     }
 }

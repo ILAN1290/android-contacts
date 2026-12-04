@@ -1,7 +1,11 @@
 package ru.yandex.practicum.contacts.data
 
-class TracksRepositoryImpl(private val networkClient: NetworkClient) : TracksRepository {
 
+import kotlinx.coroutines.delay
+import ru.yandex.practicum.contacts.data.dto.TrackDto
+import ru.yandex.practicum.contacts.domain.api.TracksRepository
+
+class TracksRepositoryImpl(private val networkClient: NetworkClient) : TracksRepository {
     val tracksDto = listOf<TrackDto>(
         TrackDto(1, "Yesterday (Remastered 2009)", "The Beatles", 125000L),
         TrackDto(2, "Here Comes The Sun (Remastered...)", "The Beatles", 187000L),
@@ -30,6 +34,17 @@ class TracksRepositoryImpl(private val networkClient: NetworkClient) : TracksRep
                 Track(trackDto.id, trackDto.trackName, trackDto.artistName, trackTime)
             }
     }
-    // Остальной код репозитория
-    ...
+
+    override fun searchTracks(expression: String): List<Track> {
+        val response = networkClient.doRequest(TracksSearchRequest(expression))
+        if (response.resultCode == 200) { // успешный запрос
+            return (response as TracksSearchResponse).results.map {
+                val seconds = it.trackTimeMillis / 1000
+                val minutes = seconds / 60
+                val trackTime = "%02d".format(minutes) + ":" + "%02d".format(seconds - minutes * 60)
+                Track(it.id, it.trackName, it.artistName, trackTime) }
+        } else {
+            return emptyList()
+        }
+    }
 }

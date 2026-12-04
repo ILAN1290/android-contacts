@@ -1,51 +1,61 @@
-package ru.yandex.practicum.contacts.ui.navigation
-
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
-import ru.yandex.practicum.contacts.ui.activity.MainScreen
+import com.google.gson.Gson
+import ru.yandex.practicum.contacts.domain.model.Track
+import ru.yandex.practicum.contacts.ui.main.MainScreen
+import ru.yandex.practicum.contacts.ui.search.DetailsScreen
 import ru.yandex.practicum.contacts.ui.search.SearchScreen
 import ru.yandex.practicum.contacts.ui.setting.SettingsScreen
+import ru.yandex.practicum.contacts.ui.view_model.SearchViewModel
+
 
 @Composable
-fun PlaylistHost(navController: NavHostController = rememberNavController()) {
-    val navigateToSearch: () -> Unit = {
-        navController.navigate(Screen.Search.route)
-    }
-
-    val navigateToSettings: () -> Unit = {
-        navController.navigate(Screen.Settings.route)
-    }
-
-    @Suppress("UNUSED_VARIABLE")
-    val navigateToMain: () -> Unit = {
-        navController.navigate(Screen.Main.route) {
-            popUpTo(Screen.Main.route) { inclusive = true }
-        }
-    }
-
+fun PlaylistHost(
+    modifier: Modifier = Modifier,
+    startDestination: String = "main",
+    navController: NavHostController,
+    gson: Gson,
+    searchViewModel: SearchViewModel
+) {
     NavHost(
         navController = navController,
-        startDestination = Screen.Main.route
+        startDestination = startDestination,
+        modifier = modifier
     ) {
-        composable(Screen.Main.route) {
+        composable(route = "main") {
             MainScreen(
-                onSearchClick = navigateToSearch,
-                onSettingsClick = navigateToSettings
+                navigateToSearch = { navController.navigate("search") },
+                navigateToSettings = { navController.navigate("setting") }
             )
         }
 
-        composable(Screen.Search.route) {
+
+        composable(route = "search") {
             SearchScreen(
-                onBackClick = { navController.popBackStack() }
+                searchViewModel = searchViewModel,
+                navigateToDetailScreen = { track ->
+                    val trackJson = gson.toJson(track)
+                    navController.navigate("details/$trackJson")
+                },
+                navigateBack = { navController.popBackStack() }
             )
         }
-
-        composable(Screen.Settings.route) {
+        composable(
+            route = "details/{trackJson}"
+        ) { backStackEntry ->
+            val trackJson = backStackEntry.arguments?.getString("trackJson")
+            if (trackJson != null) {
+                val track = gson.fromJson(trackJson, Track::class.java)
+                DetailsScreen(track = track)
+            }
+        }
+        composable(route = "setting") {
             SettingsScreen(
-                onBackClick = { navController.popBackStack() }
+                modifier = Modifier,
+                navigateBack = { navController.popBackStack() }
             )
         }
     }
