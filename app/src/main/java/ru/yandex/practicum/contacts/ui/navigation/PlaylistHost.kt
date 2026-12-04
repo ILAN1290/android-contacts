@@ -5,7 +5,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import ru.yandex.practicum.contacts.MainScreen
+import ru.yandex.practicum.contacts.ui.activity.MainScreen
 import ru.yandex.practicum.contacts.ui.search.SearchScreen
 import ru.yandex.practicum.contacts.ui.setting.SettingsScreen
 

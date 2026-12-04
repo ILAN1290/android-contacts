@@ -1,4 +1,4 @@
-package ru.yandex.practicum.contacts
+package ru.yandex.practicum.contacts.ui.activity
 
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Text
+import ru.yandex.practicum.contacts.R
 import ru.yandex.practicum.contacts.ui.navigation.PlaylistHost
 
 class MainActivity : ComponentActivity() {
