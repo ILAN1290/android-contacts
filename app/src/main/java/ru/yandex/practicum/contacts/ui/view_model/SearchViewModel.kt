@@ -4,13 +4,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -32,22 +34,30 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.yandex.practicum.contacts.R
+import ru.yandex.practicum.contacts.domain.Creator
 import ru.yandex.practicum.contacts.domain.api.TrackSearchInteractor
+import ru.yandex.practicum.contacts.domain.api.TracksRepository
 import ru.yandex.practicum.contacts.domain.model.Track
+import java.io.IOException
 
 
 sealed class SearchState {
@@ -58,92 +68,61 @@ sealed class SearchState {
 }
 
 class SearchViewModel(
-    private val interactor: TrackSearchInteractor
+    private val tracksRepository: TracksRepository
 ) : ViewModel() {
-    private val _searchState = MutableStateFlow<SearchState>(SearchState.Initial)
-    val searchState = _searchState.asStateFlow()
-    private val _searchQuery = MutableStateFlow("")
-    val searchQuery = _searchQuery.asStateFlow()
-    private var searchJob: Job? = null
+    private val _searchScreenState = MutableStateFlow<SearchState>(SearchState.Initial)
+    val searchScreenState  = _searchScreenState.asStateFlow()
 
-    fun search(query: String) {
-        _searchQuery.value = query
-        searchJob?.cancel()
-        if (query.isBlank()) {
-            _searchState.value = SearchState.Initial
-            return
-        }
-        searchJob = viewModelScope.launch {
-            _searchState.value = SearchState.Searching
+    fun search(whatSearch: String){
+        viewModelScope.launch(Dispatchers.IO) {
             try {
-                delay(500)
-                val tracks = interactor.searchTracks(query.trim())
-                _searchState.value = SearchState.Success(tracks)
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (exception: Exception) {
-                _searchState.value = SearchState.Fail(exception.message ?: "Не удалось выполнить поиск")
+                _searchScreenState.update { SearchState.Searching }
+                val list = tracksRepository.searchTracks(expression = whatSearch)
+                _searchScreenState.update { SearchState.Success(foundList = list) }
+            } catch (e: IOException){
+                _searchScreenState.update { SearchState.Fail(e.message.toString()) }
             }
         }
     }
 
-    fun findTrackById(id: Long): Track? {
-        val currentState = _searchState.value
-        return if (currentState is SearchState.Success) {
-            currentState.tracks.firstOrNull {
-                it.id == id
+
+    companion object {
+        fun getViewModelFactory(): ViewModelProvider.Factory =
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    return SearchViewModel(Creator.getTracksRepository()) as T
+                }
             }
-        } else {
-            null
-        }
     }
 }
 
 @Composable
 fun SearchScreen(
-    searchViewModel: SearchViewModel,
-    navigateToDetailScreen: (Track) -> Unit,
-    navigateBack: () -> Unit
+    modifier: Modifier = Modifier,
+    viewModel: SearchViewModel
 ) {
-    val screenState by searchViewModel.searchState.collectAsState()
-    var text by remember { mutableStateOf("") }
-    val focusRequester = remember { FocusRequester() }
-    val focusManager = LocalFocusManager.current
+    val screenState by viewModel.searchScreenState.collectAsState()
+    var text by rememberSaveable { mutableStateOf("") }
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = 16.dp),
     ) {
         OutlinedTextField(
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRequester(focusRequester),
-            shape = RoundedCornerShape(8.dp),
-            colors = TextFieldDefaults.colors(
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-                disabledIndicatorColor = Color.Transparent,
-                errorIndicatorColor = Color.Transparent,
-            ),
             value = text,
-            onValueChange = { newText ->
-                text = newText
+            onValueChange = {
+                text = it
             },
-            placeholder = {
-                Text(stringResource(R.string.search_tracks_placeholder), fontSize = 16.sp, color = Color.Gray)
-            },
+            placeholder = { Text("Поиск") },
             leadingIcon = {
                 Icon(
                     modifier = Modifier.clickable {
-                        if (text.isNotEmpty()) {
-                            searchViewModel.searchTracks(text)
-                            focusManager.clearFocus()
-                        }
+                        if (text.isNotEmpty()) viewModel.search(text)
                     },
                     imageVector = Icons.Filled.Search,
-                    tint = Color.Gray,
-                    contentDescription = stringResource(R.string.search_icon)
+                    contentDescription = "Search Icon"
                 )
             },
             trailingIcon = {
@@ -151,21 +130,56 @@ fun SearchScreen(
                     Icon(
                         modifier = Modifier.clickable {
                             text = ""
-                            searchViewModel.clearSearch()
                         },
                         imageVector = Icons.Filled.Clear,
-                        contentDescription = stringResource(R.string.clear_search)
+                        contentDescription = "Clear Icon"
                     )
                 }
             },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp),
+            singleLine = true
         )
 
-        SearchResults(
-            screenState = screenState,
-            modifier = Modifier.padding(top = 16.dp),
-            onTrackClick = navigateToDetailScreen // Передаём обновлённый параметр
-        )
+        Box(modifier = Modifier.weight(1f)) {
+            when (screenState) {
+                is SearchState.Initial -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("Введите строку для поиска")
+                    }
+                }
+
+                is SearchState.Searching -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                }
+
+                is SearchState.Success -> {
+                    val tracks = (screenState as SearchState.Success).foundList
+                    if (tracks.isEmpty()) {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text("Ничего не найдено")
+                        }
+                    } else {
+                        LazyColumn(modifier = Modifier.fillMaxSize()) {
+                            items(tracks.size) { index ->
+                                TrackListItem(track = tracks[index])
+                                HorizontalDivider(thickness = 0.5.dp)
+                            }
+                        }
+                    }
+                }
+
+                is SearchState.Fail -> {
+                    val error = (screenState as SearchState.Fail).error
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("Ошибка: $error", color = Color.Red)
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -243,5 +257,46 @@ private fun InformerState(
                 textAlign = TextAlign.Center
             )
         }
+    }
+}
+
+@Composable
+fun TrackListItem(track: Track) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        // В реальном проекте используйте специальные библиотеки для загрузки track.image
+        Image(
+            painter = painterResource(id = R.drawable.ic_music),
+            contentDescription = "Трек ${track.trackName}",
+            modifier = Modifier.size(45.dp)
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            horizontalAlignment = Alignment.Start
+        ) {
+            Text(
+                text = track.trackName,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = track.artistName,
+                fontSize = 12.sp,
+                color = Color.Gray,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Text(
+            text = track.trackTime,
+            fontSize = 12.sp,
+            color = Color.Gray
+        )
     }
 }

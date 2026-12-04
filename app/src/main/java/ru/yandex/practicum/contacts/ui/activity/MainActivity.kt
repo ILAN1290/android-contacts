@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Button
+import androidx.compose.material3.Scaffold
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.Alignment
@@ -23,24 +24,23 @@ import androidx.compose.ui.unit.sp
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Text
 import ru.yandex.practicum.contacts.R
-import ru.yandex.practicum.contacts.ui.navigation.PlaylistHost
+import ru.yandex.practicum.contacts.ui.view_model.SearchScreen
 import ru.yandex.practicum.contacts.ui.view_model.SearchViewModel
 import ru.yandex.practicum.contacts.ui.theme.ContactsTheme
 
 class MainActivity : ComponentActivity() {
-    private val searchViewModel: SearchViewModel by viewModels { SearchViewModel.getViewModelFactory() }
+    private val searchViewModel by viewModels<SearchViewModel>{
+        SearchViewModel.getViewModelFactory(this)
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            ContactsTheme {
-                Scaffold(modifier = Modifier.Companion.fillMaxSize()) { innerPadding ->
-                    PlaylistHost(
-                        modifier = Modifier.Companion.padding(innerPadding),
-                        navController = rememberNavController(),
-                        gson = remember { Gson() },
-                        startDestination = "main",
-                        searchViewModel = searchViewModel
+            ContactsTheme() {
+                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                    SearchScreen(
+                        modifier = Modifier.padding(innerPadding),
+                        viewModel = searchViewModel
                     )
                 }
             }
