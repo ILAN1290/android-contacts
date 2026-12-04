@@ -26,7 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import ru.yandex.practicum.contacts.R
-import ru.yandex.practicum.contacts.domain.models.MessagingApp
+import ru.yandex.practicum.contacts.domain.model.MessagingApp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

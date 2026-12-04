@@ -6,8 +6,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
-import ru.yandex.practicum.contacts.domain.models.Contact
-import ru.yandex.practicum.contacts.domain.models.MessagingApp
+import ru.yandex.practicum.contacts.domain.model.Contact
+import ru.yandex.practicum.contacts.domain.model.MessagingApp
 import ru.yandex.practicum.contacts.domain.api.ContactsRepository
 
 class ContactsRepositoryImpl(private val context: Context) : ContactsRepository {

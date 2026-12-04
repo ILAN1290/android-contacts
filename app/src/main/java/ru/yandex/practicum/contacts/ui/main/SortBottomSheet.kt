@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import ru.yandex.practicum.contacts.R
-import ru.yandex.practicum.contacts.domain.models.SortOrder
+import ru.yandex.practicum.contacts.domain.model.SortOrder
 import ru.yandex.practicum.contacts.ui.components.CommonBottomSheet
 
 @Composable

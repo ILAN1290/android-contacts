@@ -1,4 +1,4 @@
-package ru.yandex.practicum.contacts.domain.models
+package ru.yandex.practicum.contacts.domain.model
 
 data class Contact(
     val id: Long,

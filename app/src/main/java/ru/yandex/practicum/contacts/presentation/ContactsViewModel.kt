@@ -7,10 +7,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import ru.yandex.practicum.contacts.domain.models.Contact
-import ru.yandex.practicum.contacts.domain.models.CountryCode
-import ru.yandex.practicum.contacts.domain.models.MessagingApp
-import ru.yandex.practicum.contacts.domain.models.SortOrder
+import ru.yandex.practicum.contacts.domain.model.Contact
+import ru.yandex.practicum.contacts.domain.model.CountryCode
+import ru.yandex.practicum.contacts.domain.model.MessagingApp
+import ru.yandex.practicum.contacts.domain.model.SortOrder
 import ru.yandex.practicum.contacts.domain.impl.GetContactsUseCase
 
 class ContactsViewModel(

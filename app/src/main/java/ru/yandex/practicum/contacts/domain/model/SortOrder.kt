@@ -1,4 +1,4 @@
-package ru.yandex.practicum.contacts.domain.models
+package ru.yandex.practicum.contacts.domain.model
 
 enum class SortOrder(val displayName: String) {
     NAME_ASC("имени (А-Я / A-Z)"),

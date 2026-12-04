@@ -3,6 +3,7 @@ package ru.yandex.practicum.contacts.ui.activity
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.background
 import androidx.compose.ui.res.stringResource
@@ -23,6 +24,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.material3.Text
 import ru.yandex.practicum.contacts.R
 import ru.yandex.practicum.contacts.ui.navigation.PlaylistHost
+import ru.yandex.practicum.contacts.ui.view_model.SearchViewModel
+import ru.yandex.practicum.contacts.ui.theme.ContactsTheme
 
 class MainActivity : ComponentActivity() {
     private val searchViewModel: SearchViewModel by viewModels { SearchViewModel.getViewModelFactory() }
@@ -30,7 +33,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            PlaylistmakerTheme {
+            ContactsTheme {
                 Scaffold(modifier = Modifier.Companion.fillMaxSize()) { innerPadding ->
                     PlaylistHost(
                         modifier = Modifier.Companion.padding(innerPadding),

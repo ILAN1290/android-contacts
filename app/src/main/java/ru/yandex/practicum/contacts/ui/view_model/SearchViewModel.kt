@@ -1,46 +1,100 @@
 package ru.yandex.practicum.contacts.ui.view_model
 
-import android.R
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import ru.yandex.practicum.contacts.R
+import ru.yandex.practicum.contacts.domain.api.TrackSearchInteractor
+import ru.yandex.practicum.contacts.domain.model.Track
 
 
 sealed class SearchState {
     object Initial: SearchState() // Состояние экрана при первой загрузке
     object Searching: SearchState() // Состояние экрана при начале поиска
-    data class Success(val foundList: List<Track>): SearchState() // Состояние экрана при успешном завершении поиска
+    data class Success(val tracks: List<Track>): SearchState() // Состояние экрана при успешном завершении поиска
     data class Fail(val error: String): SearchState() // Состояние экрана, если при запросе к серверу произошла ошибка
 }
 
 class SearchViewModel(
-    private val trackRepository: TracksRepository
+    private val interactor: TrackSearchInteractor
 ) : ViewModel() {
-    private val _searchScreenState = MutableStateFlow<SearchState>(SearchState.Initial)
-    val searchScreenState = _searchScreenState.asStateFlow()
+    private val _searchState = MutableStateFlow<SearchState>(SearchState.Initial)
+    val searchState = _searchState.asStateFlow()
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery = _searchQuery.asStateFlow()
+    private var searchJob: Job? = null
 
-    fun searchTracks(query: String) {
-        viewModelScope.launch {
-            _searchScreenState.value = SearchState.Searching
+    fun search(query: String) {
+        _searchQuery.value = query
+        searchJob?.cancel()
+        if (query.isBlank()) {
+            _searchState.value = SearchState.Initial
+            return
+        }
+        searchJob = viewModelScope.launch {
+            _searchState.value = SearchState.Searching
             try {
-                val result = trackRepository.searchTracksContains(query)
-                if (result.isNotEmpty()) {
-                    _searchScreenState.value = SearchState.Success(result)
-                } else {
-                    _searchScreenState.value = SearchState.Fail("Ничего не найдено")
-                }
-            } catch (e: Exception) {
-                _searchScreenState.value = SearchState.Fail("Ошибка при поиске: ${e.message}")
+                delay(500)
+                val tracks = interactor.searchTracks(query.trim())
+                _searchState.value = SearchState.Success(tracks)
+            } catch (exception: CancellationException) {
+                throw exception
+            } catch (exception: Exception) {
+                _searchState.value = SearchState.Fail(exception.message ?: "Не удалось выполнить поиск")
             }
         }
     }
 
-    fun clearSearch() {
-        _searchScreenState.value = SearchState.Initial
-    }
-    companion object {
-        fun getViewModelFactory(): ViewModelProvider.Factory = viewModelFactory {
-            initializer {
-                val repository = (this[APPLICATION_KEY] as MyApplication).getTracksRepository()
-                SearchViewModel(repository)
+    fun findTrackById(id: Long): Track? {
+        val currentState = _searchState.value
+        return if (currentState is SearchState.Success) {
+            currentState.tracks.firstOrNull {
+                it.id == id
             }
+        } else {
+            null
         }
     }
 }
@@ -51,7 +105,7 @@ fun SearchScreen(
     navigateToDetailScreen: (Track) -> Unit,
     navigateBack: () -> Unit
 ) {
-    val screenState by searchViewModel.searchScreenState.collectAsState()
+    val screenState by searchViewModel.searchState.collectAsState()
     var text by remember { mutableStateOf("") }
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
@@ -189,71 +243,5 @@ private fun InformerState(
                 textAlign = TextAlign.Center
             )
         }
-    }
-}
-
-@Composable
-private fun TrackListItem(
-    track: Track,
-    onClick: () -> Unit // Оставляем только обработчик одиночного клика
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Start
-    ) {
-        // Иконка трека (заглушка)
-        Icon(
-            painter = painterResource(id = R.drawable.ic_menu_gallery),
-            contentDescription = "Track icon",
-            modifier = Modifier.size(100.dp),
-            tint = Color.LightGray
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Column(
-            modifier = Modifier
-                .weight(1f),
-            horizontalAlignment = Alignment.Start
-        ) {
-            Text(
-                track.trackName,
-                fontSize = 16.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = track.artistName,
-                    fontSize = 11.sp,
-                    color = Color.Gray,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = "•",
-                    fontSize = 16.sp,
-                    color = Color.Gray,
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                )
-                Text(
-                    track.trackTime,
-                    fontSize = 11.sp,
-                    color = Color.Gray,
-                    maxLines = 1,
-                )
-            }
-        }
-        Spacer(
-            modifier = Modifier
-                .padding(4.dp)
-        )
-        Icon(
-            modifier = Modifier.size(24.dp).padding(4.dp),
-            imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
-            contentDescription = stringResource(R.string.arrow_forward),
-            tint = Color.Gray,
-        )
     }
 }

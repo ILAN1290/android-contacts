@@ -4,6 +4,7 @@ package ru.yandex.practicum.contacts.data
 import kotlinx.coroutines.delay
 import ru.yandex.practicum.contacts.data.dto.TrackDto
 import ru.yandex.practicum.contacts.domain.api.TracksRepository
+import ru.yandex.practicum.contacts.domain.model.Track
 
 class TracksRepositoryImpl(private val networkClient: NetworkClient) : TracksRepository {
     val tracksDto = listOf<TrackDto>(
@@ -24,8 +25,7 @@ class TracksRepositoryImpl(private val networkClient: NetworkClient) : TracksRep
         // Фильтруем локальный список tracksDto по вхождению expression
         return tracksDto
             .filter { track ->
-                track.trackName.contains(expression, ignoreCase = true) ||
-                        track.artistName.contains(expression, ignoreCase = true)
+                track.trackName.contains(expression, ignoreCase = true) || track.artistName.contains(expression, ignoreCase = true)
             }
             .map { trackDto ->
                 val seconds = trackDto.trackTimeMillis / 1000
