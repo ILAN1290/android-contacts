@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Button
+import androidx.compose.material3.Scaffold
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.Alignment
@@ -22,25 +23,35 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Text
+import androidx.navigation.compose.rememberNavController
 import ru.yandex.practicum.contacts.R
-import ru.yandex.practicum.contacts.ui.navigation.PlaylistHost
+import ru.yandex.practicum.contacts.domain.Creator
 import ru.yandex.practicum.contacts.ui.view_model.SearchViewModel
 import ru.yandex.practicum.contacts.ui.theme.ContactsTheme
+import ru.yandex.practicum.contacts.ui.view_model.SearchViewModelFactory
+import ru.yandex.practicum.contacts.ui.navigation.ContactsHost
+import ru.yandex.practicum.contacts.ui.navigation.Screen
 
 class MainActivity : ComponentActivity() {
-    private val searchViewModel: SearchViewModel by viewModels { SearchViewModel.getViewModelFactory() }
+    private val searchViewModel by viewModels<SearchViewModel>{
+        SearchViewModelFactory(Creator.provideTrackSearchInteractor())
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             ContactsTheme {
-                Scaffold(modifier = Modifier.Companion.fillMaxSize()) { innerPadding ->
-                    PlaylistHost(
-                        modifier = Modifier.Companion.padding(innerPadding),
-                        navController = rememberNavController(),
-                        gson = remember { Gson() },
-                        startDestination = "main",
-                        searchViewModel = searchViewModel
+                val navController = rememberNavController()
+
+                Scaffold(
+                    modifier = Modifier.fillMaxSize()
+                ) { innerPadding ->
+
+                    ContactsHost(
+                        navController = navController,
+                        searchViewModel = searchViewModel,
+                        startDestination = Screen.Main.route,
+                        modifier = Modifier.padding(innerPadding)
                     )
                 }
             }

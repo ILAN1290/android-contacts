@@ -18,7 +18,7 @@ class TracksRepositoryImpl(private val networkClient: NetworkClient) : TracksRep
         TrackDto(8, "Come Together", "The Beatles", 259000L)
     )
 
-    override suspend fun searchTracksContains(expression: String): List<Track> {
+    override suspend fun searchTracks(expression: String): List<Track> {
         // Имитация обращения по сети. Задержка 3 секунды
         delay(3000)
 
@@ -33,18 +33,5 @@ class TracksRepositoryImpl(private val networkClient: NetworkClient) : TracksRep
                 val trackTime = "%02d:%02d".format(minutes, seconds % 60)
                 Track(trackDto.id, trackDto.trackName, trackDto.artistName, trackTime)
             }
-    }
-
-    override fun searchTracks(expression: String): List<Track> {
-        val response = networkClient.doRequest(TracksSearchRequest(expression))
-        if (response.resultCode == 200) { // успешный запрос
-            return (response as TracksSearchResponse).results.map {
-                val seconds = it.trackTimeMillis / 1000
-                val minutes = seconds / 60
-                val trackTime = "%02d".format(minutes) + ":" + "%02d".format(seconds - minutes * 60)
-                Track(it.id, it.trackName, it.artistName, trackTime) }
-        } else {
-            return emptyList()
-        }
     }
 }

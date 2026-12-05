@@ -1,18 +1,18 @@
 package ru.yandex.practicum.contacts.ui.view_model
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
@@ -20,130 +20,102 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.yandex.practicum.contacts.R
 import ru.yandex.practicum.contacts.domain.api.TrackSearchInteractor
 import ru.yandex.practicum.contacts.domain.model.Track
+import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
 
 
 sealed class SearchState {
     object Initial: SearchState() // Состояние экрана при первой загрузке
     object Searching: SearchState() // Состояние экрана при начале поиска
-    data class Success(val tracks: List<Track>): SearchState() // Состояние экрана при успешном завершении поиска
+    data class Success(val foundList: List<Track>): SearchState() // Состояние экрана при успешном завершении поиска
     data class Fail(val error: String): SearchState() // Состояние экрана, если при запросе к серверу произошла ошибка
 }
 
 class SearchViewModel(
     private val interactor: TrackSearchInteractor
 ) : ViewModel() {
-    private val _searchState = MutableStateFlow<SearchState>(SearchState.Initial)
-    val searchState = _searchState.asStateFlow()
-    private val _searchQuery = MutableStateFlow("")
-    val searchQuery = _searchQuery.asStateFlow()
-    private var searchJob: Job? = null
+    private val _searchScreenState = MutableStateFlow<SearchState>(SearchState.Initial)
+    val searchScreenState  = _searchScreenState.asStateFlow()
 
-    fun search(query: String) {
-        _searchQuery.value = query
-        searchJob?.cancel()
-        if (query.isBlank()) {
-            _searchState.value = SearchState.Initial
-            return
-        }
-        searchJob = viewModelScope.launch {
-            _searchState.value = SearchState.Searching
+    fun search(whatSearch: String){
+        viewModelScope.launch(Dispatchers.IO) {
             try {
-                delay(500)
-                val tracks = interactor.searchTracks(query.trim())
-                _searchState.value = SearchState.Success(tracks)
-            } catch (exception: CancellationException) {
-                throw exception
-            } catch (exception: Exception) {
-                _searchState.value = SearchState.Fail(exception.message ?: "Не удалось выполнить поиск")
+                _searchScreenState.update { SearchState.Searching }
+                val list = interactor.searchTracks(expression = whatSearch)
+                _searchScreenState.update { SearchState.Success(foundList = list) }
+            } catch (e: IOException){
+                _searchScreenState.update { SearchState.Fail(e.message.toString()) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _searchScreenState.update {
+                    SearchState.Fail(
+                        e.message ?: "Неизвестная ошибка"
+                    )
+                }
             }
         }
     }
-
-    fun findTrackById(id: Long): Track? {
-        val currentState = _searchState.value
-        return if (currentState is SearchState.Success) {
-            currentState.tracks.firstOrNull {
-                it.id == id
-            }
-        } else {
-            null
+    fun clearSearch() {
+        _searchScreenState.update {
+            SearchState.Initial
         }
     }
 }
 
 @Composable
 fun SearchScreen(
-    searchViewModel: SearchViewModel,
-    navigateToDetailScreen: (Track) -> Unit,
-    navigateBack: () -> Unit
+    modifier: Modifier = Modifier,
+    viewModel: SearchViewModel,
+    onTrackClick: (Track) -> Unit = {}
 ) {
-    val screenState by searchViewModel.searchState.collectAsState()
-    var text by remember { mutableStateOf("") }
-    val focusRequester = remember { FocusRequester() }
-    val focusManager = LocalFocusManager.current
+    val screenState by viewModel.searchScreenState.collectAsState()
+    var text by rememberSaveable { mutableStateOf("") }
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = 16.dp),
     ) {
         OutlinedTextField(
-            modifier = Modifier
-                .fillMaxWidth()
-                .focusRequester(focusRequester),
-            shape = RoundedCornerShape(8.dp),
-            colors = TextFieldDefaults.colors(
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-                disabledIndicatorColor = Color.Transparent,
-                errorIndicatorColor = Color.Transparent,
-            ),
             value = text,
-            onValueChange = { newText ->
-                text = newText
+            onValueChange = {
+                text = it
             },
-            placeholder = {
-                Text(stringResource(R.string.search_tracks_placeholder), fontSize = 16.sp, color = Color.Gray)
-            },
+            placeholder = { Text("Поиск") },
             leadingIcon = {
                 Icon(
                     modifier = Modifier.clickable {
-                        if (text.isNotEmpty()) {
-                            searchViewModel.searchTracks(text)
-                            focusManager.clearFocus()
-                        }
+                        if (text.isNotEmpty()) viewModel.search(text)
                     },
                     imageVector = Icons.Filled.Search,
-                    tint = Color.Gray,
-                    contentDescription = stringResource(R.string.search_icon)
+                    contentDescription = "Search Icon"
                 )
             },
             trailingIcon = {
@@ -151,21 +123,30 @@ fun SearchScreen(
                     Icon(
                         modifier = Modifier.clickable {
                             text = ""
-                            searchViewModel.clearSearch()
+                            viewModel.clearSearch()
                         },
                         imageVector = Icons.Filled.Clear,
-                        contentDescription = stringResource(R.string.clear_search)
+                        contentDescription = "Clear Icon"
                     )
                 }
             },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp),
+            singleLine = true
         )
 
-        SearchResults(
-            screenState = screenState,
-            modifier = Modifier.padding(top = 16.dp),
-            onTrackClick = navigateToDetailScreen // Передаём обновлённый параметр
-        )
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+        ) {
+            SearchResults(
+                screenState = screenState,
+                modifier = Modifier.fillMaxSize(),
+                onTrackClick = onTrackClick
+            )
+        }
     }
 }
 
@@ -192,7 +173,7 @@ private fun SearchResults(
         is SearchState.Success -> {
             val tracks = screenState.foundList
             if (tracks.isEmpty()) {
-                InformerState(stringResource(R.string.no_tracks_found))
+                InformerState(titleText=stringResource(R.string.no_tracks_found))
             } else {
                 LazyColumn(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     items(tracks.size) { index ->
@@ -216,9 +197,9 @@ private fun SearchResults(
 
 @Composable
 private fun InformerState(
+    modifier: Modifier = Modifier,
     titleText: String,
-    subtitleText: String? = null,
-    modifier: Modifier = Modifier
+    subtitleText: String? = null
 ) {
     Column(
         modifier = modifier
@@ -243,5 +224,50 @@ private fun InformerState(
                 textAlign = TextAlign.Center
             )
         }
+    }
+}
+
+@Composable
+fun TrackListItem(
+    track: Track,
+    onClick: () -> Unit = {}
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp)
+            .clickable(onClick=onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        // В реальном проекте используйте специальные библиотеки для загрузки track.image
+        Image(
+            painter = painterResource(id = R.drawable.ic_music),
+            contentDescription = "Трек ${track.trackName}",
+            modifier = Modifier.size(45.dp)
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            horizontalAlignment = Alignment.Start
+        ) {
+            Text(
+                text = track.trackName,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = track.artistName,
+                fontSize = 12.sp,
+                color = Color.Gray,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Text(
+            text = track.trackTime,
+            fontSize = 12.sp,
+            color = Color.Gray
+        )
     }
 }

@@ -76,7 +76,7 @@ fun SettingsScreen(onBackClick: () -> Unit = {}) {
             icon = {
                 Icon(
                     imageVector = Icons.Default.Share,
-                    contentDescription = "Поделиться",
+                    contentDescription = stringResource(R.string.share_app),
                     tint = Color.Gray
                 )
             },
@@ -88,7 +88,7 @@ fun SettingsScreen(onBackClick: () -> Unit = {}) {
             icon = {
                 Icon(
                     imageVector = Icons.Default.Email,
-                    contentDescription = "Написать в поддержку",
+                    contentDescription = stringResource(R.string.write_to_support),
                     tint = Color.Gray
                 )
             },
@@ -100,7 +100,7 @@ fun SettingsScreen(onBackClick: () -> Unit = {}) {
             icon = {
                 Icon(
                     imageVector = Icons.Default.KeyboardArrowRight,
-                    contentDescription = "Перейти",
+                    contentDescription = stringResource(R.string.user_agreement),
                     tint = Color.Gray
                 )
             },

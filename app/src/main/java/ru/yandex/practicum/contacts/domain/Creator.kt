@@ -7,7 +7,7 @@ import ru.yandex.practicum.contacts.domain.api.TracksRepository
 import ru.yandex.practicum.contacts.domain.api.TrackSearchInteractor
 
 object Creator {
-    private fun getTracksRepository(): TracksRepository {
+    fun getTracksRepository(): TracksRepository {
         return TracksRepositoryImpl(RetrofitNetworkClient())
     }
 
