@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import ru.yandex.practicum.contacts.ui.theme.ContactsTheme
 import ru.yandex.practicum.contacts.ui.view_model.TrackViewModel
 import kotlin.getValue
 
@@ -14,7 +15,7 @@ class TrackActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            PlaylistmakerTheme {
+            ContactsTheme() {
                 viewModel
             }
         }

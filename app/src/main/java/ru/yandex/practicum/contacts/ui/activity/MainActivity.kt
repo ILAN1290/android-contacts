@@ -30,7 +30,7 @@ import ru.yandex.practicum.contacts.ui.theme.ContactsTheme
 
 class MainActivity : ComponentActivity() {
     private val searchViewModel by viewModels<SearchViewModel>{
-        SearchViewModel.getViewModelFactory(this)
+        SearchViewModel.getViewModelFactory()
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
