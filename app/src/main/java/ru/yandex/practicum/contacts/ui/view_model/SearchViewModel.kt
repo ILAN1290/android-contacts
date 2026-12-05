@@ -17,7 +17,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -38,7 +37,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,8 +44,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.yandex.practicum.contacts.R
-import ru.yandex.practicum.contacts.domain.Creator
-import ru.yandex.practicum.contacts.domain.api.TracksRepository
+import ru.yandex.practicum.contacts.domain.api.TrackSearchInteractor
 import ru.yandex.practicum.contacts.domain.model.Track
 import java.io.IOException
 
@@ -60,7 +57,7 @@ sealed class SearchState {
 }
 
 class SearchViewModel(
-    private val tracksRepository: TracksRepository
+    private val interactor: TrackSearchInteractor
 ) : ViewModel() {
     private val _searchScreenState = MutableStateFlow<SearchState>(SearchState.Initial)
     val searchScreenState  = _searchScreenState.asStateFlow()
@@ -69,30 +66,20 @@ class SearchViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 _searchScreenState.update { SearchState.Searching }
-                val list = tracksRepository.searchTracks(expression = whatSearch)
+                val list = interactor.searchTracks(expression = whatSearch)
                 _searchScreenState.update { SearchState.Success(foundList = list) }
             } catch (e: IOException){
                 _searchScreenState.update { SearchState.Fail(e.message.toString()) }
             }
         }
     }
-
-
-    companion object {
-        fun getViewModelFactory(): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return SearchViewModel(Creator.getTracksRepository()) as T
-                }
-            }
-    }
 }
 
 @Composable
 fun SearchScreen(
     modifier: Modifier = Modifier,
-    viewModel: SearchViewModel
+    viewModel: SearchViewModel,
+    onTrackClick: (Track) -> Unit = {}
 ) {
     val screenState by viewModel.searchScreenState.collectAsState()
     var text by rememberSaveable { mutableStateOf("") }
@@ -134,43 +121,16 @@ fun SearchScreen(
             singleLine = true
         )
 
-        Box(modifier = Modifier.weight(1f)) {
-            when (screenState) {
-                is SearchState.Initial -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("Введите строку для поиска")
-                    }
-                }
-
-                is SearchState.Searching -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
-                }
-
-                is SearchState.Success -> {
-                    val tracks = (screenState as SearchState.Success).foundList
-                    if (tracks.isEmpty()) {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("Ничего не найдено")
-                        }
-                    } else {
-                        LazyColumn(modifier = Modifier.fillMaxSize()) {
-                            items(tracks.size) { index ->
-                                TrackListItem(track = tracks[index])
-                                HorizontalDivider(thickness = 0.5.dp)
-                            }
-                        }
-                    }
-                }
-
-                is SearchState.Fail -> {
-                    val error = (screenState as SearchState.Fail).error
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("Ошибка: $error", color = Color.Red)
-                    }
-                }
-            }
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+        ) {
+            SearchResults(
+                screenState = screenState,
+                modifier = Modifier.fillMaxSize(),
+                onTrackClick = onTrackClick
+            )
         }
     }
 }
@@ -255,7 +215,7 @@ private fun InformerState(
 @Composable
 fun TrackListItem(
     track: Track,
-    onClick: () -> Unit
+    onClick: () -> Unit = {}
 ) {
     Row(
         modifier = Modifier

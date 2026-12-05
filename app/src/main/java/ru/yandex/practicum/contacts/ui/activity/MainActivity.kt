@@ -23,24 +23,35 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Text
+import androidx.navigation.compose.rememberNavController
 import ru.yandex.practicum.contacts.R
-import ru.yandex.practicum.contacts.ui.view_model.SearchScreen
+import ru.yandex.practicum.contacts.domain.Creator
 import ru.yandex.practicum.contacts.ui.view_model.SearchViewModel
 import ru.yandex.practicum.contacts.ui.theme.ContactsTheme
+import ru.yandex.practicum.contacts.ui.view_model.SearchViewModelFactory
+import ru.yandex.practicum.contacts.ui.navigation.ContactsHost
+import ru.yandex.practicum.contacts.ui.navigation.Screen
 
 class MainActivity : ComponentActivity() {
     private val searchViewModel by viewModels<SearchViewModel>{
-        SearchViewModel.getViewModelFactory()
+        SearchViewModelFactory(Creator.provideTrackSearchInteractor())
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            ContactsTheme() {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    SearchScreen(
-                        modifier = Modifier.padding(innerPadding),
-                        viewModel = searchViewModel
+            ContactsTheme {
+                val navController = rememberNavController()
+
+                Scaffold(
+                    modifier = Modifier.fillMaxSize()
+                ) { innerPadding ->
+
+                    ContactsHost(
+                        navController = navController,
+                        searchViewModel = searchViewModel,
+                        startDestination = Screen.Main.route,
+                        modifier = Modifier.padding(innerPadding)
                     )
                 }
             }

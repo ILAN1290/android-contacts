@@ -43,4 +43,6 @@
     <string name="email_subject">Сообщение разработчикам и разработчицам приложения Playlist Maker</string>
     <string name="email_body">Спасибо разработчикам и разработчицам за крутое приложение!</string>
     <string name="offer_url">https://yandex.ru/legal/practicum_offer/ru/?from=main_basement-legal-praktikum-offer_button</string>
+    <string name="no_tracks_found">Трек не найден(</string>
+    <string name="check_connection">Ошибка: проверьте подключение к интернету</string>
 </resources>
