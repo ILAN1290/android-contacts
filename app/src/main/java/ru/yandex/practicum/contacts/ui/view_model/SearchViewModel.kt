@@ -47,6 +47,7 @@ import ru.yandex.practicum.contacts.R
 import ru.yandex.practicum.contacts.domain.api.TrackSearchInteractor
 import ru.yandex.practicum.contacts.domain.model.Track
 import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
 
 
 sealed class SearchState {
@@ -70,7 +71,20 @@ class SearchViewModel(
                 _searchScreenState.update { SearchState.Success(foundList = list) }
             } catch (e: IOException){
                 _searchScreenState.update { SearchState.Fail(e.message.toString()) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _searchScreenState.update {
+                    SearchState.Fail(
+                        e.message ?: "Неизвестная ошибка"
+                    )
+                }
             }
+        }
+    }
+    fun clearSearch() {
+        _searchScreenState.update {
+            SearchState.Initial
         }
     }
 }
@@ -109,6 +123,7 @@ fun SearchScreen(
                     Icon(
                         modifier = Modifier.clickable {
                             text = ""
+                            viewModel.clearSearch()
                         },
                         imageVector = Icons.Filled.Clear,
                         contentDescription = "Clear Icon"
